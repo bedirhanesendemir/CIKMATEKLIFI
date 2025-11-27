@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bir Şey Soracağım...</title>
+  <style>
+    :root{
+      --bg1:#ffccd5;
+      --bg2:#ffe5ec;
+      --pink:#d6336c;
+      --yes:#ff4d6d;
+      --no:#6c757d;
+      --glass: rgba(255,255,255,0.6);
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:Arial,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+      background: linear-gradient(135deg,var(--bg1),var(--bg2));
+      color:var(--pink);
+    }
+    .wrap{
+      min-height:100%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      box-sizing:border-box;
+      text-align:center;
+    }
+    #card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.75));
+      border-radius:16px;
+      padding:28px;
+      max-width:720px;
+      width:100%;
+      box-shadow:0 10px 30px rgba(0,0,0,0.12);
+      position:relative;
+      overflow:hidden;
+    }
+    #question{
+      font-size:clamp(20px,4vw,36px);
+      font-weight:700;
+      margin:0 0 18px;
+      color:var(--pink);
+    }
+    .buttons{
+      display:flex;
+      gap:16px;
+      justify-content:center;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    button{
+      font-size:18px;
+      padding:12px 24px;
+      border:none;
+      border-radius:12px;
+      cursor:pointer;
+      transition:transform .12s ease, box-shadow .12s ease;
+      box-shadow:0 6px 14px rgba(0,0,0,0.08);
+    }
+    button:active{ transform:translateY(2px); }
+    #yes{
+      background:var(--yes);
+      color:white;
+    }
+    #no{
+      background:var(--no);
+      color:white;
+      position:relative; /* JS will change left/top */
+    }
+    /* Modal */
+    .modal{
+      position:fixed;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:rgba(0,0,0,0.6);
+      z-index:9999;
+      padding:24px;
+      box-sizing:border-box;
+    }
+    .modal-content{
+      background:var(--glass);
+      color:#111;
+      padding:28px;
+      border-radius:12px;
+      font-size:clamp(18px,3vw,28px);
+      box-shadow:0 12px 30px rgba(0,0,0,0.25);
+      text-align:center;
+    }
+    @media (max-width:420px){
+      .buttons{ gap:10px; }
+      button{ font-size:16px; padding:10px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="card" role="dialog" aria-labelledby="question">
+      <h1 id="question">Benimle çıkar mısın? 💖</h1>
+
+      <div class="buttons" aria-hidden="false">
+        <button id="yes" aria-label="Evet">Evet</button>
+        <button id="no" aria-label="Hayır">Hayır</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const yes = document.getElementById('yes');
+      const no = document.getElementById('no');
+
+      let yesSize = 18; // base font-size in px
+      let noSize  = 18;
+
+      // Başlangıç stili
+      yes.style.fontSize = yesSize + 'px';
+      no.style.fontSize  = noSize + 'px';
+
+      // Ekranın sınırları içinde rastgele pozisyon üret
+      function randomPositionWithinViewport(el){
+        const padding = 12;
+        const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+        const vh = Math.max(document.documentElement.clientHeight || 0, window.innerHeight || 0);
+        const rect = el.getBoundingClientRect();
+        const w = Math.min(rect.width, vw - padding*2);
+        const h = Math.min(rect.height, vh - padding*2);
+        const x = Math.random() * (vw - w - padding*2) + padding;
+        const y = Math.random() * (vh - h - padding*2) + padding;
+        return {x: Math.round(x), y: Math.round(y)};
+      }
+
+      // No butonunun taşıma davranışı: fareyle üzerine gelince kaçar ve "Evet" büyür
+      no.addEventListener('mouseenter', () => {
+        const pos = randomPositionWithinViewport(no);
+        no.style.position = 'fixed';
+        no.style.left = pos.x + 'px';
+        no.style.top = pos.y + 'px';
+
+        // Evet büyüsün (sınırlı)
+        yesSize = Math.min(36, yesSize + 4);
+        yes.style.fontSize = yesSize + 'px';
+
+        // Hayır küçülsün ama çok küçülmesin
+        noSize = Math.max(10, noSize - 2);
+        no.style.fontSize = noSize + 'px';
+      });
+
+      // Fare cihazı olmayan (dokunmatik) için: dokunma / tıklama üzerine kaçar
+      no.addEventListener('click', (e) => {
+        e.preventDefault();
+        const pos = randomPositionWithinViewport(no);
+        no.style.position = 'fixed';
+        no.style.left = pos.x + 'px';
+        no.style.top = pos.y + 'px';
+
+        yesSize = Math.min(36, yesSize + 4);
+        yes.style.fontSize = yesSize + 'px';
+        noSize = Math.max(10, noSize - 2);
+        no.style.fontSize = noSize + 'px';
+      });
+
+      // Evet'e tıklanırsa romantik modal göster
+      yes.addEventListener('click', () => {
+        const modal = document.createElement('div');
+        modal.className = 'modal';
+        modal.setAttribute('role','dialog');
+        modal.setAttribute('aria-modal','true');
+
+        const content = document.createElement('div');
+        content.className = 'modal-content';
+        content.innerHTML = 'Seni Seviyorum Güzelim ❤️<br><small style="display:block;margin-top:8px;color:#222;">(Bu sayfayı kapatmak için arka plana tıklayın.)</small>';
+
+        modal.appendChild(content);
+
+        // Arka plan tıklamasıyla kapat
+        modal.addEventListener('click', (ev) => {
+          if(ev.target === modal) modal.remove();
+        });
+
+        document.body.appendChild(modal);
+        // Erişilebilirlik: odak modalın içine taşı
+        content.setAttribute('tabindex','-1');
+        content.focus();
+      });
+
+      // Sayfa yüklendiğinde No butonunu card içinde ortala (başlangıç)
+      window.addEventListener('load', () => {
+        const cardRect = document.getElementById('card').getBoundingClientRect();
+        no.style.position = 'relative';
+        no.style.left = '0';
+        no.style.top = '0';
+      });
+    })();
+  </script>
+</body>
+</html>
